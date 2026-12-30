@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseLens — Camera Heart Rate Monitor</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111a2e;
+      --card-2: #17233d;
+      --border: #233354;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #f43f5e;
+      --green: #10b981;
+      --blue: #38bdf8;
+      --accent: #6366f1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #162344 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .heart-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 14px var(--red);
+      animation: pulse 1.1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.7; }
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--card-2);
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .step-num {
+      min-width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050811;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+    .badge.warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green), var(--red));
+      transition: width 0.15s linear;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+
+    .rgb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    .legend { display: flex; gap: 14px; font-weight: 600; }
+    .leg-r { color: var(--red); }
+    .leg-g { color: var(--green); }
+    .leg-b { color: var(--blue); }
+
+    .wave-canvas {
+      width: 100%;
+      height: 170px;
+      background: #070c18;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 28px 16px;
+      text-align: center;
+      background: var(--card-2);
+      margin-bottom: 14px;
+    }
+
+    .upload-box input[type="file"] {
+      margin-top: 12px;
+      color: var(--muted);
+      max-width: 100%;
+    }
+
+    .result-card { display: none; }
+    .result-card.show { display: block; }
+
+    .bpm-hero {
+      text-align: center;
+      padding: 16px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .bpm-value {
+      font-size: 3.4rem;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(90deg, #fb7185, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .bpm-unit { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .conf-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .conf-High { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .conf-Medium { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
+    .conf-Low { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      background: var(--card-2);
+      padding: 12px 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .metric-label { font-size: 0.74rem; color: var(--muted); }
+    .metric-val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .error-msg {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .disclaimer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span class="heart-dot"></span>
+        <span>PulseLens</span>
+      </div>
+      <p class="subtitle">Smartphone Camera Heart Rate Monitor (PPG + Signal Processing)</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabLive" onclick="switchTab('live')">Live Camera Scan</button>
+      <button class="tab-btn" id="tabUpload" onclick="switchTab('upload')">Upload Finger Video</button>
+    </div>
+
+    <section id="panelLive" class="card">
+      <h2>Measure Heart Rate with Your Camera</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>Tap <strong>Start 25s Measurement</strong> and allow camera access (uses the rear camera &amp; flashlight on Android Chrome).</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div><strong>Place your fingertip gently</strong> over the rear camera lens and flashlight so the preview glows bright red. Do not press hard.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>Hold still for <strong>25 seconds</strong> while watching your live Red, Green, and Blue pulse waves below.</div>
+        </div>
+      </div>
+
+      <div class="video-wrap">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="video-overlay">
+          <span class="badge warn" id="fingerBadge">Camera idle</span>
+          <span class="badge" id="timerBadge">25.0s</span>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="startBtn" onclick="startLiveScan()">Start 25s Measurement</button>
+        <button class="btn btn-secondary" id="stopBtn" onclick="stopLiveScan(false)" disabled>Stop</button>
+      </div>
+
+      <div class="rgb-header">
+        <div class="legend">
+          <span class="leg-r" id="rVal">Red: --</span>
+          <span class="leg-g" id="gVal">Green: --</span>
+          <span class="leg-b" id="bVal">Blue: --</span>
+        </div>
+        <span style="color: var(--muted)" id="fpsVal">Live RGB Pulses</span>
+      </div>
+
+      <canvas id="liveCanvas" class="wave-canvas"></canvas>
+      <div class="status-msg" id="liveStatus">Tip: On iPhone Safari (where web flashlight is restricted), use the <strong>Upload Finger Video</strong> tab.</div>
+      <div class="error-msg" id="liveError"></div>
+    </section>
+
+    <section id="panelUpload" class="card hidden">
+      <h2>Analyze a Recorded Finger Video</h2>
+      <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; line-height: 1.5;">
+        Record a 20–30 second video with your phone's rear camera + flashlight ON, resting your fingertip lightly over the lens, then upload it here.
+      </p>
+      <div class="upload-box">
+        <div style="font-weight: 600;">Choose your finger video (.mp4 / .mov)</div>
+        <input type="file" id="videoInput" accept="video/*" />
+      </div>
+      <button class="btn btn-primary" id="uploadBtn" style="width: 100%;" onclick="uploadVideo()">Analyze Video</button>
+      <div class="status-msg" id="uploadStatus"></div>
+      <div class="error-msg" id="uploadError"></div>
+    </section>
+
+    <section id="resultCard" class="card result-card">
+      <div class="bpm-hero">
+        <div class="bpm-value" id="finalBpm">--</div>
+        <div class="bpm-unit">Beats Per Minute (BPM)</div>
+        <div class="conf-pill" id="confBadge">--</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Peak Detection</div>
+          <div class="metric-val" id="peakBpm">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">FFT Spectrum</div>
+          <div class="metric-val" id="fftBpm">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Detected Beats</div>
+          <div class="metric-val" id="beatCount">--</div>
+        </div>
+      </div>
+
+      <div class="rgb-header">
+        <span style="font-weight: 600;">Cleaned PPG Heartbeat Wave (0.7–3.5 Hz)</span>
+        <span style="color: var(--muted);" id="metaInfo"></span>
+      </div>
+      <canvas id="resultCanvas" class="wave-canvas"></canvas>
+    </section>
+
+    <p class="disclaimer">
+      Educational Computer Vision &amp; Signal Processing project (OpenCV + SciPy).<br />
+      Not a medical device — do not use for clinical diagnosis.
+    </p>
+  </div>
+
+  <canvas id="sampleCanvas" width="64" height="48" class="hidden"></canvas>
+
+  <script>
+    const SCAN_SECONDS = 25;
+    let stream = null;
+    let animId = null;
+    let isScanning = false;
+    let startTime = 0;
+
+    let redSamples = [];
+    let greenSamples = [];
+    let blueSamples = [];
+
+    function switchTab(mode) {
+      document.getElementById("tabLive").classList.toggle("active", mode === "live");
+      document.getElementById("tabUpload").classList.toggle("active", mode === "upload");
+      document.getElementById("panelLive").classList.toggle("hidden", mode !== "live");
+      document.getElementById("panelUpload").classList.toggle("hidden", mode !== "upload");
+      if (mode !== "live" && isScanning) stopLiveScan(false);
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    async function startLiveScan() {
+      showError("liveError", "");
+      document.getElementById("resultCard").classList.remove("show");
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 320 },
+            height: { ideal: 240 },
+            frameRate: { ideal: 30 }
+          },
+          audio: false
+        });
+      } catch (err) {
+        showError("liveError", "Camera access denied or unavailable. Make sure you are on HTTPS (or localhost) and allowed camera permission.");
+        return;
+      }
+
+      const video = document.getElementById("cameraVideo");
+      video.srcObject = stream;
+      await video.play();
+
+      const track = stream.getVideoTracks()[0];
+      try {
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps.torch) {
+          await track.applyConstraints({ advanced: [{ torch: true }] });
+          document.getElementById("liveStatus").textContent = "Flashlight ON! Hold your finger gently over the rear lens.";
+        } else {
+          document.getElementById("liveStatus").textContent = "Hold your finger near a bright light over the lens (browser does not allow auto-flashlight).";
+        }
+      } catch (_) {
+        document.getElementById("liveStatus").textContent = "Keep your fingertip steady over the camera lens in bright light.";
+      }
+
+      redSamples = [];
+      greenSamples = [];
+      blueSamples = [];
+      isScanning = true;
+      startTime = performance.now();
+
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("stopBtn").disabled = false;
+
+      loopCapture();
+    }
+
+    function loopCapture() {
+      if (!isScanning) return;
+
+      const video = document.getElementById("cameraVideo");
+      const sampleCanvas = document.getElementById("sampleCanvas");
+      const sctx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+      if (video.readyState >= 2) {
+        sctx.drawImage(video, 0, 0, sampleCanvas.width, sampleCanvas.height);
+        const data = sctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+
+        let rSum = 0, gSum = 0, bSum = 0;
+        const pixels = data.length / 4;
+        for (let i = 0; i < data.length; i += 4) {
+          rSum += data[i];
+          gSum += data[i + 1];
+          bSum += data[i + 2];
+        }
+
+        const r = rSum / pixels;
+        const g = gSum / pixels;
+        const b = bSum / pixels;
+
+        redSamples.push(r);
+        greenSamples.push(g);
+        blueSamples.push(b);
+
+        document.getElementById("rVal").textContent = `Red: ${r.toFixed(1)}`;
+        document.getElementById("gVal").textContent = `Green: ${g.toFixed(1)}`;
+        document.getElementById("bVal").textContent = `Blue: ${b.toFixed(1)}`;
+
+        const badge = document.getElementById("fingerBadge");
+        if (r > 110 && r > g * 1.4) {
+          badge.textContent = "Finger detected ✓";
+          badge.className = "badge ok";
+        } else {
+          badge.textContent = "Cover lens + flash with finger";
+          badge.className = "badge warn";
+        }
+
+        drawLiveWaves();
+      }
+
+      const elapsed = (performance.now() - startTime) / 1000;
+      const remaining = Math.max(0, SCAN_SECONDS - elapsed);
+      document.getElementById("timerBadge").textContent = `${remaining.toFixed(1)}s`;
+      document.getElementById("progressFill").style.width = `${Math.min(100, (elapsed / SCAN_SECONDS) * 100)}%`;
+
+      if (elapsed > 1) {
+        document.getElementById("fpsVal").textContent = `${(redSamples.length / elapsed).toFixed(1)} FPS`;
+      }
+
+      if (elapsed >= SCAN_SECONDS) {
+        stopLiveScan(true);
+        return;
+      }
+
+      animId = requestAnimationFrame(loopCapture);
+    }
+
+    async function stopLiveScan(shouldAnalyze) {
+      const elapsed = (performance.now() - startTime) / 1000;
+      isScanning = false;
+      if (animId) cancelAnimationFrame(animId);
+
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+      document.getElementById("fingerBadge").textContent = "Scan complete";
+      document.getElementById("fingerBadge").className = "badge";
+
+      if (!shouldAnalyze) {
+        document.getElementById("progressFill").style.width = "0%";
+        document.getElementById("timerBadge").textContent = `${SCAN_SECONDS}.0s`;
+        return;
+      }
+
+      const actualFps = redSamples.length / Math.max(1, elapsed);
+      document.getElementById("liveStatus").textContent = "Running SciPy Bandpass + FFT analysis...";
+
+      try {
+        const res = await fetch("/api/analyze-signal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ red: redSamples, fps: actualFps })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Analysis error");
+        document.getElementById("liveStatus").textContent = "Measurement complete!";
+        renderResults(data);
+      } catch (err) {
+        showError("liveError", err.message);
+        document.getElementById("liveStatus").textContent = "";
+      }
+    }
+
+    function drawLiveWaves() {
+      const canvas = document.getElementById("liveCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+      ctx.lineWidth = 1;
+      for (let y = 1; y < 4; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, (h / 4) * y);
+        ctx.lineTo(w, (h / 4) * y);
+        ctx.stroke();
+      }
+
+      const windowSize = 150;
+      const seriesList = [
+        { arr: blueSamples, color: "#38bdf8", yCenter: h * 0.78, scaleH: h * 0.16 },
+        { arr: greenSamples, color: "#10b981", yCenter: h * 0.50, scaleH: h * 0.16 },
+        { arr: redSamples, color: "#f43f5e", yCenter: h * 0.24, scaleH: h * 0.18 }
+      ];
+
+      for (const s of seriesList) {
+        const slice = s.arr.slice(-windowSize);
+        if (slice.length < 2) continue;
+
+        const mean = slice.reduce((a, b) => a + b, 0) / slice.length;
+        let maxDev = 0.05;
+        for (const v of slice) maxDev = Math.max(maxDev, Math.abs(v - mean));
+
+        ctx.beginPath();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2;
+        slice.forEach((val, idx) => {
+          const x = (idx / (windowSize - 1)) * w;
+          const norm = -(val - mean) / maxDev;
+          const y = s.yCenter - norm * s.scaleH;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    }
+
+    async function uploadVideo() {
+      showError("uploadError", "");
+      const input = document.getElementById("videoInput");
+      if (!input.files || !input.files[0]) {
+        showError("uploadError", "Please select a finger video file first.");
+        return;
+      }
+
+      const btn = document.getElementById("uploadBtn");
+      btn.disabled = true;
+      document.getElementById("uploadStatus").textContent = "Uploading and running OpenCV + SciPy analysis...";
+
+      const formData = new FormData();
+      formData.append("file", input.files[0]);
+
+      try {
+        const res = await fetch("/api/analyze-video", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Video analysis failed");
+        document.getElementById("uploadStatus").textContent = "Analysis complete!";
+        renderResults(data);
+      } catch (err) {
+        showError("uploadError", err.message);
+        document.getElementById("uploadStatus").textContent = "";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById("finalBpm").textContent = data.final_bpm.toFixed(1);
+      document.getElementById("peakBpm").textContent = `${data.bpm_peaks.toFixed(1)} BPM`;
+      document.getElementById("fftBpm").textContent = `${data.bpm_fft.toFixed(1)} BPM`;
+      document.getElementById("beatCount").textContent = data.detected_beats;
+      document.getElementById("metaInfo").textContent = `${data.duration_sec}s @ ${data.fps} FPS`;
+
+      const conf = document.getElementById("confBadge");
+      conf.textContent = `${data.confidence} Confidence (${data.diff_bpm} BPM diff)`;
+      conf.className = `conf-pill conf-${data.confidence}`;
+
+      const card = document.getElementById("resultCard");
+      card.classList.add("show");
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      drawResultWave(data.ppg_clean, data.peak_indices);
+    }
+
+    function drawResultWave(ppg, peaks) {
+      const canvas = document.getElementById("resultCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      if (!ppg || ppg.length < 2) return;
+      const maxAbs = Math.max(...ppg.map(Math.abs), 0.1);
+      const padY = 18;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ppg.forEach((v, i) => {
+        const x = (i / (ppg.length - 1)) * w;
+        const y = h / 2 - (v / maxAbs) * (h / 2 - padY);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = "#f43f5e";
+      for (const idx of peaks) {
+        const x = (idx / (ppg.length - 1)) * w;
+        const y = h / 2 - (ppg[idx] / maxAbs) * (h / 2 - padY);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  </script>
+</body>
+</html>
