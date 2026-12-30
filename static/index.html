@@ -6,7 +6,6 @@
   <title>BeatSense — Heart Rate Detector</title>
   <style>
     :root {
-      /* Warm Skin & Crimson Red Palette */
       --bg: #fdf4ee;
       --bg-glow: #f7e1d5;
       --card: #fffaf6;
@@ -33,20 +32,13 @@
         var(--bg);
       color: var(--ink);
       min-height: 100vh;
-      padding: 28px 16px 48px;
+      padding: 26px 16px 48px;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: 560px;
-      margin: 0 auto;
-    }
+    .container { max-width: 560px; margin: 0 auto; }
 
-    /* Header */
-    header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
+    header { text-align: center; margin-bottom: 20px; }
 
     .brand {
       display: inline-flex;
@@ -71,11 +63,7 @@
       animation: beat 1.2s ease-in-out infinite;
     }
 
-    .heart-icon svg {
-      width: 17px;
-      height: 17px;
-      fill: var(--red);
-    }
+    .heart-icon svg { width: 17px; height: 17px; fill: var(--red); }
 
     @keyframes beat {
       0%, 100% { transform: scale(1); }
@@ -92,7 +80,6 @@
       font-weight: 500;
     }
 
-    /* Segmented Tabs */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -101,7 +88,7 @@
       padding: 5px;
       border-radius: 16px;
       border: 1px solid var(--border);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .tab-btn {
@@ -122,25 +109,91 @@
       box-shadow: 0 3px 10px rgba(122, 42, 42, 0.1);
     }
 
-    /* Cards */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
       padding: 20px;
       box-shadow: var(--shadow);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
-    .hint-line {
-      text-align: center;
-      font-size: 0.88rem;
-      color: var(--muted);
+    /* Compact 3-step visual strip */
+    .quick-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       margin-bottom: 14px;
+    }
+
+    .q-step {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 8px;
+      text-align: center;
+      font-size: 0.77rem;
+      color: var(--ink);
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    .q-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--red-soft);
+      color: var(--red);
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    /* Collapsible beginner guide */
+    details.guide {
+      margin-top: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    details.guide summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    details.guide summary::after {
+      content: "+";
+      font-size: 1.05rem;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    details.guide[open] summary::after {
+      content: "−";
+    }
+
+    details.guide ul {
+      margin-top: 10px;
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
       line-height: 1.45;
     }
 
-    .hint-line strong { color: var(--ink); }
+    details.guide li strong { color: var(--ink); }
 
     /* Video Preview */
     .video-wrap {
@@ -173,26 +226,18 @@
     }
 
     .pill {
-      background: rgba(43, 24, 21, 0.72);
+      background: rgba(43, 24, 21, 0.74);
       color: #fff6f1;
       backdrop-filter: blur(8px);
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 600;
-      letter-spacing: 0.01em;
     }
 
-    .pill.ok {
-      background: rgba(30, 143, 106, 0.88);
-      color: #ffffff;
-    }
+    .pill.ok { background: rgba(30, 143, 106, 0.9); color: #ffffff; }
+    .pill.timer { font-variant-numeric: tabular-nums; }
 
-    .pill.timer {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Progress Bar */
     .progress-track {
       width: 100%;
       height: 6px;
@@ -210,12 +255,7 @@
       transition: width 0.15s linear;
     }
 
-    /* Buttons */
-    .controls {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
+    .controls { display: flex; gap: 10px; margin-bottom: 16px; }
 
     .btn {
       border: none;
@@ -224,7 +264,7 @@
       font-size: 0.94rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.1s ease, opacity 0.2s ease;
     }
 
     .btn:active { transform: scale(0.98); }
@@ -237,9 +277,7 @@
       box-shadow: 0 6px 18px rgba(212, 38, 56, 0.26);
     }
 
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.04);
-    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.04); }
 
     .btn-secondary {
       background: var(--skin-soft);
@@ -248,7 +286,6 @@
       min-width: 90px;
     }
 
-    /* Live Wave Area */
     .rgb-bar {
       display: flex;
       justify-content: space-between;
@@ -259,23 +296,9 @@
       color: var(--muted);
     }
 
-    .dots {
-      display: flex;
-      gap: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .dot-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .swatch {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
+    .dots { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+    .dot-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 8px; height: 8px; border-radius: 50%; }
 
     .wave-canvas {
       width: 100%;
@@ -286,7 +309,6 @@
       display: block;
     }
 
-    /* Upload Zone */
     .upload-label {
       display: flex;
       flex-direction: column;
@@ -295,7 +317,7 @@
       gap: 8px;
       border: 2px dashed var(--skin-mid);
       border-radius: 18px;
-      padding: 32px 18px;
+      padding: 30px 18px;
       background: var(--bg);
       cursor: pointer;
       transition: all 0.2s ease;
@@ -319,20 +341,10 @@
       color: var(--red);
     }
 
-    .upload-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-      color: var(--ink);
-    }
-
-    .upload-sub {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
+    .upload-title { font-weight: 700; font-size: 0.95rem; color: var(--ink); }
+    .upload-sub { font-size: 0.8rem; color: var(--muted); }
     #videoInput { display: none; }
 
-    /* Results Card */
     .result-card { display: none; }
     .result-card.show { display: block; animation: fadeUp 0.35s ease; }
 
@@ -341,10 +353,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    .bpm-hero {
-      text-align: center;
-      padding: 12px 10px 18px;
-    }
+    .bpm-hero { text-align: center; padding: 12px 10px 18px; }
 
     .bpm-ring {
       display: inline-flex;
@@ -456,7 +465,11 @@
 
     <!-- LIVE CAMERA -->
     <section id="panelLive" class="card">
-      <p class="hint-line">Place your fingertip <strong>lightly</strong> over the rear camera &amp; flash, then hold still.</p>
+      <div class="quick-steps">
+        <div class="q-step"><span class="q-num">1</span><br />Cover rear lens &amp; flash</div>
+        <div class="q-step"><span class="q-num">2</span><br />Rest finger lightly</div>
+        <div class="q-step"><span class="q-num">3</span><br />Hold still 25 sec</div>
+      </div>
 
       <div class="video-wrap">
         <video id="cameraVideo" autoplay playsinline muted></video>
@@ -487,11 +500,25 @@
       <canvas id="liveCanvas" class="wave-canvas"></canvas>
       <div class="status-msg" id="liveStatus"></div>
       <div class="error-msg" id="liveError"></div>
+
+      <details class="guide">
+        <summary>First time? Quick tips for an accurate reading</summary>
+        <ul>
+          <li><strong>Glow check:</strong> When your finger covers the main rear lens + flashlight properly, the preview turns <strong>solid bright red</strong> and the badge changes to <strong>Finger detected</strong>.</li>
+          <li><strong>Multiple lenses?</strong> If the screen stays dark, gently slide your finger to the lens right next to the flash.</li>
+          <li><strong>Don't press hard:</strong> Pressing squeezes blood out of your fingertip and flattens the wave. Rest it gently and stay relaxed.</li>
+          <li><strong>On iPhone or laptop?</strong> Safari blocks websites from turning on the flashlight. Record a 25s video in your Camera app with flash <strong>ON</strong>, then switch to <strong>Upload Video</strong>.</li>
+        </ul>
+      </details>
     </section>
 
     <!-- UPLOAD VIDEO -->
     <section id="panelUpload" class="card hidden">
-      <p class="hint-line">Upload a <strong>20–30s fingertip video</strong> recorded with the flashlight on.</p>
+      <div class="quick-steps">
+        <div class="q-step"><span class="q-num">1</span><br />Turn flash ON in Camera</div>
+        <div class="q-step"><span class="q-num">2</span><br />Record 20–30s still</div>
+        <div class="q-step"><span class="q-num">3</span><br />Upload video below</div>
+      </div>
 
       <label for="videoInput" class="upload-label">
         <div class="upload-icon">
@@ -509,6 +536,16 @@
       <button class="btn btn-primary" id="uploadBtn" style="width: 100%;" onclick="uploadVideo()">Measure Heart Rate</button>
       <div class="status-msg" id="uploadStatus"></div>
       <div class="error-msg" id="uploadError"></div>
+
+      <details class="guide">
+        <summary>How to record a clean fingertip video</summary>
+        <ul>
+          <li>Open your phone's <strong>Video</strong> mode and switch the flash to <strong>Always ON</strong> (not Auto).</li>
+          <li>Place your fingertip lightly over both the <strong>main rear camera</strong> and the <strong>flashlight</strong> so the whole screen looks glowing red.</li>
+          <li>Hold your hand flat on a table for <strong>20–30 seconds</strong> without talking or shifting pressure.</li>
+          <li>Upload the saved video here — your file is processed temporarily and deleted immediately afterward.</li>
+        </ul>
+      </details>
     </section>
 
     <!-- RESULTS -->
@@ -747,7 +784,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Soft warm grid
       ctx.strokeStyle = "rgba(180, 128, 108, 0.16)";
       ctx.lineWidth = 1;
       for (let y = 1; y < 4; y++) {
@@ -851,7 +887,6 @@
       const maxAbs = Math.max(...ppg.map(Math.abs), 0.1);
       const padY = 18;
 
-      // Centerline
       ctx.strokeStyle = "rgba(180, 128, 108, 0.25)";
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -859,7 +894,6 @@
       ctx.lineTo(w, h / 2);
       ctx.stroke();
 
-      // PPG Wave
       ctx.beginPath();
       ctx.strokeStyle = "#b91c2c";
       ctx.lineWidth = 2.1;
@@ -872,7 +906,6 @@
       });
       ctx.stroke();
 
-      // Beat markers
       ctx.fillStyle = "#d42638";
       ctx.strokeStyle = "#fffaf6";
       ctx.lineWidth = 1.5;
