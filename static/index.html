@@ -3,74 +3,103 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseLens — Camera Heart Rate Monitor</title>
+  <title>BeatSense — Heart Rate Detector</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111a2e;
-      --card-2: #17233d;
-      --border: #233354;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --red: #f43f5e;
-      --green: #10b981;
-      --blue: #38bdf8;
-      --accent: #6366f1;
+      /* Warm Skin & Crimson Red Palette */
+      --bg: #fdf4ee;
+      --bg-glow: #f7e1d5;
+      --card: #fffaf6;
+      --skin-soft: #f5e2d7;
+      --skin-mid: #e9c9b8;
+      --border: #e5c6b5;
+      --ink: #2b1815;
+      --muted: #7a5a52;
+      --red: #d42638;
+      --red-dark: #a61a29;
+      --red-soft: #fde8ea;
+      --green: #1e8f6a;
+      --blue: #2f7bb8;
+      --amber: #b87314;
+      --shadow: 0 12px 34px rgba(122, 42, 42, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #162344 0%, var(--bg) 55%);
-      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, var(--bg-glow) 0%, rgba(253, 244, 238, 0) 58%),
+        var(--bg);
+      color: var(--ink);
       min-height: 100vh;
-      padding: 20px 14px 48px;
+      padding: 28px 16px 48px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .container { max-width: 680px; margin: 0 auto; }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
 
+    /* Header */
     header {
       text-align: center;
       margin-bottom: 22px;
     }
 
-    .logo {
+    .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-size: 1.65rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
     }
 
-    .heart-dot {
-      width: 14px;
-      height: 14px;
+    .brand span.accent { color: var(--red); }
+
+    .heart-icon {
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: var(--red);
-      box-shadow: 0 0 14px var(--red);
-      animation: pulse 1.1s infinite;
+      background: var(--red-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      animation: beat 1.2s ease-in-out infinite;
     }
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.7; }
+    .heart-icon svg {
+      width: 17px;
+      height: 17px;
+      fill: var(--red);
     }
 
-    .subtitle {
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.16); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.1); }
+      70% { transform: scale(1); }
+    }
+
+    .tagline {
       color: var(--muted);
-      font-size: 0.92rem;
-      margin-top: 6px;
+      font-size: 0.9rem;
+      margin-top: 4px;
+      font-weight: 500;
     }
 
+    /* Segmented Tabs */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--card);
-      padding: 6px;
-      border-radius: 14px;
+      gap: 6px;
+      background: var(--skin-soft);
+      padding: 5px;
+      border-radius: 16px;
       border: 1px solid var(--border);
       margin-bottom: 18px;
     }
@@ -80,72 +109,48 @@
       border: none;
       color: var(--muted);
       padding: 11px 12px;
-      border-radius: 10px;
-      font-size: 0.92rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.2s ease;
     }
 
     .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      background: var(--card);
+      color: var(--red);
+      box-shadow: 0 3px 10px rgba(122, 42, 42, 0.1);
     }
 
+    /* Cards */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 16px;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
     }
 
-    .card h2 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-      color: #e2e8f0;
-    }
-
-    .steps {
-      display: grid;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .step {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      background: var(--card-2);
-      padding: 11px 13px;
-      border-radius: 12px;
+    .hint-line {
+      text-align: center;
       font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
       line-height: 1.45;
-      color: #cbd5e1;
     }
 
-    .step-num {
-      min-width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(99, 102, 241, 0.2);
-      color: #a5b4fc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 0.8rem;
-    }
+    .hint-line strong { color: var(--ink); }
 
+    /* Video Preview */
     .video-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #050811;
-      border-radius: 14px;
+      background: #2b1815;
+      border-radius: 18px;
       overflow: hidden;
-      border: 1px solid var(--border);
+      border: 1px solid var(--skin-mid);
       margin-bottom: 12px;
     }
 
@@ -158,182 +163,274 @@
 
     .video-overlay {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
       pointer-events: none;
     }
 
-    .badge {
-      background: rgba(11, 17, 32, 0.82);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 6px 11px;
+    .pill {
+      background: rgba(43, 24, 21, 0.72);
+      color: #fff6f1;
+      backdrop-filter: blur(8px);
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
+      letter-spacing: 0.01em;
     }
 
-    .badge.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
-    .badge.warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+    .pill.ok {
+      background: rgba(30, 143, 106, 0.88);
+      color: #ffffff;
+    }
 
+    .pill.timer {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress Bar */
     .progress-track {
       width: 100%;
-      height: 8px;
-      background: var(--card-2);
+      height: 6px;
+      background: var(--skin-soft);
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--green), var(--red));
+      background: linear-gradient(90deg, #e79c86, var(--red));
+      border-radius: 999px;
       transition: width 0.15s linear;
     }
 
+    /* Buttons */
     .controls {
       display: flex;
       gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .btn {
-      flex: 1;
-      min-width: 140px;
       border: none;
-      border-radius: 12px;
-      padding: 13px 16px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
     }
 
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--red); color: #fff; }
-    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
 
-    .rgb-header {
+    .btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(212, 38, 56, 0.26);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .btn-secondary {
+      background: var(--skin-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      min-width: 90px;
+    }
+
+    /* Live Wave Area */
+    .rgb-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
       margin-bottom: 8px;
-      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    .legend { display: flex; gap: 14px; font-weight: 600; }
-    .leg-r { color: var(--red); }
-    .leg-g { color: var(--green); }
-    .leg-b { color: var(--blue); }
+    .dots {
+      display: flex;
+      gap: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
 
     .wave-canvas {
       width: 100%;
-      height: 170px;
-      background: #070c18;
-      border-radius: 12px;
+      height: 156px;
+      background: #fff4ee;
+      border-radius: 16px;
       border: 1px solid var(--border);
       display: block;
     }
 
-    .upload-box {
-      border: 2px dashed var(--border);
-      border-radius: 14px;
-      padding: 28px 16px;
-      text-align: center;
-      background: var(--card-2);
+    /* Upload Zone */
+    .upload-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px dashed var(--skin-mid);
+      border-radius: 18px;
+      padding: 32px 18px;
+      background: var(--bg);
+      cursor: pointer;
+      transition: all 0.2s ease;
       margin-bottom: 14px;
+      text-align: center;
     }
 
-    .upload-box input[type="file"] {
-      margin-top: 12px;
+    .upload-label:hover {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .upload-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--skin-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--red);
+    }
+
+    .upload-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .upload-sub {
+      font-size: 0.8rem;
       color: var(--muted);
-      max-width: 100%;
     }
 
+    #videoInput { display: none; }
+
+    /* Results Card */
     .result-card { display: none; }
-    .result-card.show { display: block; }
+    .result-card.show { display: block; animation: fadeUp 0.35s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .bpm-hero {
       text-align: center;
-      padding: 16px 10px 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
+      padding: 12px 10px 18px;
+    }
+
+    .bpm-ring {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffaf6 58%, var(--red-soft) 100%);
+      border: 3px solid var(--red);
+      box-shadow: 0 10px 28px rgba(212, 38, 56, 0.16);
+      margin-bottom: 12px;
     }
 
     .bpm-value {
-      font-size: 3.4rem;
+      font-size: 2.9rem;
       font-weight: 800;
       line-height: 1;
-      background: linear-gradient(90deg, #fb7185, #38bdf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--red);
+      letter-spacing: -0.03em;
     }
 
-    .bpm-unit { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .bpm-unit {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
 
     .conf-pill {
       display: inline-block;
-      margin-top: 10px;
-      padding: 5px 12px;
+      padding: 5px 14px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
     }
 
-    .conf-High { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .conf-Medium { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
-    .conf-Low { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+    .conf-High { background: #e1f4ec; color: var(--green); }
+    .conf-Medium { background: #faeedc; color: var(--amber); }
+    .conf-Low { background: var(--red-soft); color: var(--red); }
 
     .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 16px;
+      margin: 14px 0 16px;
     }
 
     .metric {
-      background: var(--card-2);
-      padding: 12px 10px;
-      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 11px 8px;
+      border-radius: 14px;
       text-align: center;
     }
 
-    .metric-label { font-size: 0.74rem; color: var(--muted); }
-    .metric-val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .metric-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .metric-val { font-size: 1.05rem; font-weight: 800; color: var(--ink); margin-top: 3px; }
 
     .status-msg {
       margin-top: 10px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--muted);
       text-align: center;
     }
 
     .error-msg {
-      background: rgba(244, 63, 94, 0.14);
-      border: 1px solid rgba(244, 63, 94, 0.4);
-      color: #fda4af;
+      background: var(--red-soft);
+      border: 1px solid #f2b4ba;
+      color: var(--red-dark);
       padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      margin-top: 10px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      margin-top: 12px;
       display: none;
+      text-align: center;
     }
 
-    .disclaimer {
+    footer {
       text-align: center;
       color: var(--muted);
-      font-size: 0.76rem;
-      margin-top: 18px;
+      font-size: 0.74rem;
+      margin-top: 6px;
       line-height: 1.5;
     }
 
@@ -343,40 +440,29 @@
 <body>
   <div class="container">
     <header>
-      <div class="logo">
-        <span class="heart-dot"></span>
-        <span>PulseLens</span>
+      <div class="brand">
+        <span class="heart-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </span>
+        <span>Beat<span class="accent">Sense</span></span>
       </div>
-      <p class="subtitle">Smartphone Camera Heart Rate Monitor (PPG + Signal Processing)</p>
+      <p class="tagline">Heart Rate Detector</p>
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" id="tabLive" onclick="switchTab('live')">Live Camera Scan</button>
-      <button class="tab-btn" id="tabUpload" onclick="switchTab('upload')">Upload Finger Video</button>
+      <button class="tab-btn active" id="tabLive" onclick="switchTab('live')">Live Camera</button>
+      <button class="tab-btn" id="tabUpload" onclick="switchTab('upload')">Upload Video</button>
     </div>
 
+    <!-- LIVE CAMERA -->
     <section id="panelLive" class="card">
-      <h2>Measure Heart Rate with Your Camera</h2>
-      <div class="steps">
-        <div class="step">
-          <div class="step-num">1</div>
-          <div>Tap <strong>Start 25s Measurement</strong> and allow camera access (uses the rear camera &amp; flashlight on Android Chrome).</div>
-        </div>
-        <div class="step">
-          <div class="step-num">2</div>
-          <div><strong>Place your fingertip gently</strong> over the rear camera lens and flashlight so the preview glows bright red. Do not press hard.</div>
-        </div>
-        <div class="step">
-          <div class="step-num">3</div>
-          <div>Hold still for <strong>25 seconds</strong> while watching your live Red, Green, and Blue pulse waves below.</div>
-        </div>
-      </div>
+      <p class="hint-line">Place your fingertip <strong>lightly</strong> over the rear camera &amp; flash, then hold still.</p>
 
       <div class="video-wrap">
         <video id="cameraVideo" autoplay playsinline muted></video>
         <div class="video-overlay">
-          <span class="badge warn" id="fingerBadge">Camera idle</span>
-          <span class="badge" id="timerBadge">25.0s</span>
+          <span class="pill" id="fingerBadge">Ready</span>
+          <span class="pill timer" id="timerBadge">25.0s</span>
         </div>
       </div>
 
@@ -385,71 +471,83 @@
       </div>
 
       <div class="controls">
-        <button class="btn btn-primary" id="startBtn" onclick="startLiveScan()">Start 25s Measurement</button>
+        <button class="btn btn-primary" id="startBtn" onclick="startLiveScan()">Start Scan</button>
         <button class="btn btn-secondary" id="stopBtn" onclick="stopLiveScan(false)" disabled>Stop</button>
       </div>
 
-      <div class="rgb-header">
-        <div class="legend">
-          <span class="leg-r" id="rVal">Red: --</span>
-          <span class="leg-g" id="gVal">Green: --</span>
-          <span class="leg-b" id="bVal">Blue: --</span>
+      <div class="rgb-bar">
+        <div class="dots">
+          <span class="dot-item"><span class="swatch" style="background: var(--red);"></span><span id="rVal">--</span></span>
+          <span class="dot-item"><span class="swatch" style="background: var(--green);"></span><span id="gVal">--</span></span>
+          <span class="dot-item"><span class="swatch" style="background: var(--blue);"></span><span id="bVal">--</span></span>
         </div>
-        <span style="color: var(--muted)" id="fpsVal">Live RGB Pulses</span>
+        <span id="fpsVal">Live pulse</span>
       </div>
 
       <canvas id="liveCanvas" class="wave-canvas"></canvas>
-      <div class="status-msg" id="liveStatus">Tip: On iPhone Safari (where web flashlight is restricted), use the <strong>Upload Finger Video</strong> tab.</div>
+      <div class="status-msg" id="liveStatus"></div>
       <div class="error-msg" id="liveError"></div>
     </section>
 
+    <!-- UPLOAD VIDEO -->
     <section id="panelUpload" class="card hidden">
-      <h2>Analyze a Recorded Finger Video</h2>
-      <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; line-height: 1.5;">
-        Record a 20–30 second video with your phone's rear camera + flashlight ON, resting your fingertip lightly over the lens, then upload it here.
-      </p>
-      <div class="upload-box">
-        <div style="font-weight: 600;">Choose your finger video (.mp4 / .mov)</div>
-        <input type="file" id="videoInput" accept="video/*" />
-      </div>
-      <button class="btn btn-primary" id="uploadBtn" style="width: 100%;" onclick="uploadVideo()">Analyze Video</button>
+      <p class="hint-line">Upload a <strong>20–30s fingertip video</strong> recorded with the flashlight on.</p>
+
+      <label for="videoInput" class="upload-label">
+        <div class="upload-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="upload-title" id="fileLabel">Tap to choose a video</div>
+        <div class="upload-sub">.mp4 or .mov</div>
+      </label>
+      <input type="file" id="videoInput" accept="video/*" onchange="onFilePicked()" />
+
+      <button class="btn btn-primary" id="uploadBtn" style="width: 100%;" onclick="uploadVideo()">Measure Heart Rate</button>
       <div class="status-msg" id="uploadStatus"></div>
       <div class="error-msg" id="uploadError"></div>
     </section>
 
+    <!-- RESULTS -->
     <section id="resultCard" class="card result-card">
       <div class="bpm-hero">
-        <div class="bpm-value" id="finalBpm">--</div>
-        <div class="bpm-unit">Beats Per Minute (BPM)</div>
-        <div class="conf-pill" id="confBadge">--</div>
+        <div class="bpm-ring">
+          <div class="bpm-value" id="finalBpm">--</div>
+          <div class="bpm-unit">BPM</div>
+        </div>
+        <div>
+          <span class="conf-pill" id="confBadge">--</span>
+        </div>
       </div>
 
       <div class="metrics">
         <div class="metric">
-          <div class="metric-label">Peak Detection</div>
+          <div class="metric-label">Peaks</div>
           <div class="metric-val" id="peakBpm">--</div>
         </div>
         <div class="metric">
-          <div class="metric-label">FFT Spectrum</div>
+          <div class="metric-label">Spectrum</div>
           <div class="metric-val" id="fftBpm">--</div>
         </div>
         <div class="metric">
-          <div class="metric-label">Detected Beats</div>
+          <div class="metric-label">Beats</div>
           <div class="metric-val" id="beatCount">--</div>
         </div>
       </div>
 
-      <div class="rgb-header">
-        <span style="font-weight: 600;">Cleaned PPG Heartbeat Wave (0.7–3.5 Hz)</span>
-        <span style="color: var(--muted);" id="metaInfo"></span>
+      <div class="rgb-bar">
+        <span>Cleaned PPG Waveform</span>
+        <span id="metaInfo"></span>
       </div>
       <canvas id="resultCanvas" class="wave-canvas"></canvas>
     </section>
 
-    <p class="disclaimer">
-      Educational Computer Vision &amp; Signal Processing project (OpenCV + SciPy).<br />
-      Not a medical device — do not use for clinical diagnosis.
-    </p>
+    <footer>
+      Educational PPG demo — not a medical device.
+    </footer>
   </div>
 
   <canvas id="sampleCanvas" width="64" height="48" class="hidden"></canvas>
@@ -473,6 +571,14 @@
       if (mode !== "live" && isScanning) stopLiveScan(false);
     }
 
+    function onFilePicked() {
+      const input = document.getElementById("videoInput");
+      const label = document.getElementById("fileLabel");
+      if (input.files && input.files[0]) {
+        label.textContent = input.files[0].name;
+      }
+    }
+
     function showError(id, msg) {
       const el = document.getElementById(id);
       el.textContent = msg;
@@ -494,7 +600,7 @@
           audio: false
         });
       } catch (err) {
-        showError("liveError", "Camera access denied or unavailable. Make sure you are on HTTPS (or localhost) and allowed camera permission.");
+        showError("liveError", "Camera unavailable. Allow camera permission on HTTPS or use Upload Video.");
         return;
       }
 
@@ -507,12 +613,12 @@
         const caps = track.getCapabilities ? track.getCapabilities() : {};
         if (caps.torch) {
           await track.applyConstraints({ advanced: [{ torch: true }] });
-          document.getElementById("liveStatus").textContent = "Flashlight ON! Hold your finger gently over the rear lens.";
+          document.getElementById("liveStatus").textContent = "Flashlight on";
         } else {
-          document.getElementById("liveStatus").textContent = "Hold your finger near a bright light over the lens (browser does not allow auto-flashlight).";
+          document.getElementById("liveStatus").textContent = "No web flashlight here — try bright light or Upload Video.";
         }
       } catch (_) {
-        document.getElementById("liveStatus").textContent = "Keep your fingertip steady over the camera lens in bright light.";
+        document.getElementById("liveStatus").textContent = "";
       }
 
       redSamples = [];
@@ -554,17 +660,17 @@
         greenSamples.push(g);
         blueSamples.push(b);
 
-        document.getElementById("rVal").textContent = `Red: ${r.toFixed(1)}`;
-        document.getElementById("gVal").textContent = `Green: ${g.toFixed(1)}`;
-        document.getElementById("bVal").textContent = `Blue: ${b.toFixed(1)}`;
+        document.getElementById("rVal").textContent = r.toFixed(0);
+        document.getElementById("gVal").textContent = g.toFixed(0);
+        document.getElementById("bVal").textContent = b.toFixed(0);
 
         const badge = document.getElementById("fingerBadge");
         if (r > 110 && r > g * 1.4) {
-          badge.textContent = "Finger detected ✓";
-          badge.className = "badge ok";
+          badge.textContent = "Finger detected";
+          badge.className = "pill ok";
         } else {
-          badge.textContent = "Cover lens + flash with finger";
-          badge.className = "badge warn";
+          badge.textContent = "Cover lens + flash";
+          badge.className = "pill";
         }
 
         drawLiveWaves();
@@ -576,7 +682,7 @@
       document.getElementById("progressFill").style.width = `${Math.min(100, (elapsed / SCAN_SECONDS) * 100)}%`;
 
       if (elapsed > 1) {
-        document.getElementById("fpsVal").textContent = `${(redSamples.length / elapsed).toFixed(1)} FPS`;
+        document.getElementById("fpsVal").textContent = `${(redSamples.length / elapsed).toFixed(0)} FPS`;
       }
 
       if (elapsed >= SCAN_SECONDS) {
@@ -599,17 +705,18 @@
 
       document.getElementById("startBtn").disabled = false;
       document.getElementById("stopBtn").disabled = true;
-      document.getElementById("fingerBadge").textContent = "Scan complete";
-      document.getElementById("fingerBadge").className = "badge";
+      document.getElementById("fingerBadge").textContent = shouldAnalyze ? "Done" : "Ready";
+      document.getElementById("fingerBadge").className = "pill";
 
       if (!shouldAnalyze) {
         document.getElementById("progressFill").style.width = "0%";
         document.getElementById("timerBadge").textContent = `${SCAN_SECONDS}.0s`;
+        document.getElementById("liveStatus").textContent = "";
         return;
       }
 
       const actualFps = redSamples.length / Math.max(1, elapsed);
-      document.getElementById("liveStatus").textContent = "Running SciPy Bandpass + FFT analysis...";
+      document.getElementById("liveStatus").textContent = "Analyzing pulse...";
 
       try {
         const res = await fetch("/api/analyze-signal", {
@@ -619,7 +726,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Analysis error");
-        document.getElementById("liveStatus").textContent = "Measurement complete!";
+        document.getElementById("liveStatus").textContent = "";
         renderResults(data);
       } catch (err) {
         showError("liveError", err.message);
@@ -640,7 +747,8 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+      // Soft warm grid
+      ctx.strokeStyle = "rgba(180, 128, 108, 0.16)";
       ctx.lineWidth = 1;
       for (let y = 1; y < 4; y++) {
         ctx.beginPath();
@@ -651,9 +759,9 @@
 
       const windowSize = 150;
       const seriesList = [
-        { arr: blueSamples, color: "#38bdf8", yCenter: h * 0.78, scaleH: h * 0.16 },
-        { arr: greenSamples, color: "#10b981", yCenter: h * 0.50, scaleH: h * 0.16 },
-        { arr: redSamples, color: "#f43f5e", yCenter: h * 0.24, scaleH: h * 0.18 }
+        { arr: blueSamples, color: "#2f7bb8", yCenter: h * 0.78, scaleH: h * 0.15 },
+        { arr: greenSamples, color: "#1e8f6a", yCenter: h * 0.50, scaleH: h * 0.15 },
+        { arr: redSamples, color: "#d42638", yCenter: h * 0.23, scaleH: h * 0.17 }
       ];
 
       for (const s of seriesList) {
@@ -666,7 +774,9 @@
 
         ctx.beginPath();
         ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         slice.forEach((val, idx) => {
           const x = (idx / (windowSize - 1)) * w;
           const norm = -(val - mean) / maxDev;
@@ -682,13 +792,13 @@
       showError("uploadError", "");
       const input = document.getElementById("videoInput");
       if (!input.files || !input.files[0]) {
-        showError("uploadError", "Please select a finger video file first.");
+        showError("uploadError", "Please choose a video first.");
         return;
       }
 
       const btn = document.getElementById("uploadBtn");
       btn.disabled = true;
-      document.getElementById("uploadStatus").textContent = "Uploading and running OpenCV + SciPy analysis...";
+      document.getElementById("uploadStatus").textContent = "Analyzing video...";
 
       const formData = new FormData();
       formData.append("file", input.files[0]);
@@ -697,7 +807,7 @@
         const res = await fetch("/api/analyze-video", { method: "POST", body: formData });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Video analysis failed");
-        document.getElementById("uploadStatus").textContent = "Analysis complete!";
+        document.getElementById("uploadStatus").textContent = "";
         renderResults(data);
       } catch (err) {
         showError("uploadError", err.message);
@@ -709,13 +819,13 @@
 
     function renderResults(data) {
       document.getElementById("finalBpm").textContent = data.final_bpm.toFixed(1);
-      document.getElementById("peakBpm").textContent = `${data.bpm_peaks.toFixed(1)} BPM`;
-      document.getElementById("fftBpm").textContent = `${data.bpm_fft.toFixed(1)} BPM`;
+      document.getElementById("peakBpm").textContent = `${data.bpm_peaks.toFixed(1)}`;
+      document.getElementById("fftBpm").textContent = `${data.bpm_fft.toFixed(1)}`;
       document.getElementById("beatCount").textContent = data.detected_beats;
-      document.getElementById("metaInfo").textContent = `${data.duration_sec}s @ ${data.fps} FPS`;
+      document.getElementById("metaInfo").textContent = `${data.duration_sec}s · ${data.fps} FPS`;
 
       const conf = document.getElementById("confBadge");
-      conf.textContent = `${data.confidence} Confidence (${data.diff_bpm} BPM diff)`;
+      conf.textContent = `${data.confidence} confidence · ${data.diff_bpm} diff`;
       conf.className = `conf-pill conf-${data.confidence}`;
 
       const card = document.getElementById("resultCard");
@@ -741,15 +851,19 @@
       const maxAbs = Math.max(...ppg.map(Math.abs), 0.1);
       const padY = 18;
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+      // Centerline
+      ctx.strokeStyle = "rgba(180, 128, 108, 0.25)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, h / 2);
       ctx.lineTo(w, h / 2);
       ctx.stroke();
 
+      // PPG Wave
       ctx.beginPath();
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#b91c2c";
+      ctx.lineWidth = 2.1;
+      ctx.lineJoin = "round";
       ppg.forEach((v, i) => {
         const x = (i / (ppg.length - 1)) * w;
         const y = h / 2 - (v / maxAbs) * (h / 2 - padY);
@@ -758,13 +872,17 @@
       });
       ctx.stroke();
 
-      ctx.fillStyle = "#f43f5e";
+      // Beat markers
+      ctx.fillStyle = "#d42638";
+      ctx.strokeStyle = "#fffaf6";
+      ctx.lineWidth = 1.5;
       for (const idx of peaks) {
         const x = (idx / (ppg.length - 1)) * w;
         const y = h / 2 - (ppg[idx] / maxAbs) * (h / 2 - padY);
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
     }
   </script>

@@ -55,7 +55,7 @@ def analyze_signal(red_values: list[float], fps: float) -> dict:
     valid_ibi = ibi[(ibi >= 0.32) & (ibi <= 1.3)]  # 46-187 BPM
     bpm_peaks = float(60.0 / np.median(valid_ibi)) if len(valid_ibi) > 0 else 0.0
 
-    # Method 2: Welch Power Spectral Density (much more motion-resistant than raw FFT)
+    # Method 2: Welch Power Spectral Density (motion-resistant frequency check)
     nperseg = min(len(ppg_clean), int(10 * fps))
     freqs, psd = welch(ppg_clean, fs=fps, nperseg=nperseg, noverlap=nperseg // 2)
 
@@ -70,7 +70,6 @@ def analyze_signal(red_values: list[float], fps: float) -> dict:
         if diff_bpm <= 12.0:
             final_bpm = (bpm_peaks + bpm_fft) / 2.0
         else:
-            # Prefer FFT/Welch when peaks are noisy, but flag Low confidence
             final_bpm = bpm_peaks if bpm_peaks >= 65 and bpm_fft < 60 else bpm_fft
     else:
         final_bpm = bpm_fft

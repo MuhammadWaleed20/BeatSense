@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from ppg_engine import analyze_signal, analyze_video
 
-app = FastAPI(title="PulseLens - Camera PPG Heart Rate Detector")
+app = FastAPI(title="BeatSense - Heart Rate Detector")
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
