@@ -21,7 +21,7 @@ def clip_motion_spikes(signal: np.ndarray, k: float = 3.0) -> np.ndarray:
 
 
 def analyze_signal(red_values: list[float], fps: float) -> dict:
-    """Run bandpass filtering, spike clipping, peak detection, and Welch PSD."""
+    """Bandpass filter + spike clip + Welch PSD + adaptive peak detection."""
     red = np.array(red_values, dtype=np.float64)
     if fps <= 5 or len(red) < int(fps * 8):
         raise ValueError("Recording is too short. Please record at least 10 seconds.")
@@ -38,24 +38,7 @@ def analyze_signal(red_values: list[float], fps: float) -> dict:
     ppg_raw_clean = -bandpass_filter(red_trim, fps)
     ppg_clean = clip_motion_spikes(ppg_raw_clean, k=3.0)
 
-    # Method 1: Peak Detection (allows up to 180 BPM for cardio)
-    min_distance = max(1, int(0.33 * fps))
-    robust_std = 1.4826 * np.median(np.abs(ppg_clean - np.median(ppg_clean)))
-    min_prominence = 0.45 * (robust_std if robust_std > 1e-9 else np.std(ppg_clean))
-
-    peaks, _ = find_peaks(
-        ppg_clean,
-        distance=min_distance,
-        prominence=min_prominence,
-        height=0.0,
-    )
-
-    peak_times = t_trim[peaks]
-    ibi = np.diff(peak_times)
-    valid_ibi = ibi[(ibi >= 0.32) & (ibi <= 1.3)]  # 46-187 BPM
-    bpm_peaks = float(60.0 / np.median(valid_ibi)) if len(valid_ibi) > 0 else 0.0
-
-    # Method 2: Welch Power Spectral Density (motion-resistant frequency check)
+    # Step 1: Welch Power Spectral Density (motion-resistant dominant BPM)
     nperseg = min(len(ppg_clean), int(10 * fps))
     freqs, psd = welch(ppg_clean, fs=fps, nperseg=nperseg, noverlap=nperseg // 2)
 
@@ -64,17 +47,28 @@ def analyze_signal(red_values: list[float], fps: float) -> dict:
     mag_band = psd[band]
     bpm_fft = float(freqs_bpm[np.argmax(mag_band)])
 
-    # Combine & score confidence
-    if bpm_peaks > 0:
-        diff_bpm = abs(bpm_peaks - bpm_fft)
-        if diff_bpm <= 12.0:
-            final_bpm = (bpm_peaks + bpm_fft) / 2.0
-        else:
-            final_bpm = bpm_peaks if bpm_peaks >= 65 and bpm_fft < 60 else bpm_fft
-    else:
-        final_bpm = bpm_fft
-        diff_bpm = 99.0
+    # Step 2: Adaptive Peak Detection guided by Welch BPM
+    expected_period_sec = 60.0 / max(bpm_fft, 45.0)
+    min_distance = max(int(0.32 * fps), int(0.65 * expected_period_sec * fps))
 
+    robust_std = 1.4826 * np.median(np.abs(ppg_clean - np.median(ppg_clean)))
+    scale = robust_std if robust_std > 1e-9 else np.std(ppg_clean)
+
+    peaks, _ = find_peaks(
+        ppg_clean,
+        distance=min_distance,
+        prominence=0.65 * scale,
+        height=0.20 * scale,
+    )
+
+    peak_times = t_trim[peaks]
+    ibi = np.diff(peak_times)
+    valid_ibi = ibi[(ibi >= 0.32) & (ibi <= 1.3)]  # 46-187 BPM
+    bpm_peaks = float(60.0 / np.median(valid_ibi)) if len(valid_ibi) > 0 else bpm_fft
+
+    # Combine & score confidence
+    diff_bpm = abs(bpm_peaks - bpm_fft)
+    final_bpm = (bpm_peaks + bpm_fft) / 2.0 if diff_bpm <= 12.0 else bpm_fft
     confidence = "High" if diff_bpm <= 4.0 else ("Medium" if diff_bpm <= 10.0 else "Low")
 
     return {
