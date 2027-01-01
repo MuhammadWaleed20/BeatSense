@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-from scipy.signal import butter, filtfilt, find_peaks, savgol_filter, welch
+from scipy.signal import butter, filtfilt, find_peaks, medfilt, savgol_filter, welch
 
 from bp_estimator import estimate_blood_pressure, validate_calibration
 
@@ -48,8 +48,88 @@ def _interp_crossing(arr: np.ndarray, level: float, reverse: bool = False) -> fl
     return None
 
 
+def _typical_pulse_height(signal: np.ndarray, fps: float) -> float:
+    """Median peak-to-peak pulse height over short chunks (robust to a few motion chunks)."""
+    pulse = bandpass_filter(signal, fps)
+    chunk = max(4, int(1.5 * fps))
+    heights = [np.ptp(pulse[i : i + chunk]) for i in range(0, len(pulse) - chunk + 1, chunk)]
+    return float(np.median(heights)) if heights else float(np.ptp(pulse))
+
+
+def detect_and_correct_motion(red_trim: np.ndarray, fps: float) -> dict:
+    """
+    Find finger-movement artifacts and undo baseline jumps.
+
+    When the finger shifts or pressure changes, the camera red level suddenly jumps
+    up or down by much more than one pulse. We:
+      1. Track the slow baseline level with a ~1.3 s median filter (ignores the pulse itself).
+      2. Flag samples where that baseline jumps by more than ~0.8 pulse heights,
+         or where the raw signal spikes far away from the baseline.
+      3. Shift everything after each jump back to the level before it (step correction),
+         so the morphology filter does not ring and pulse shapes stay intact.
+      4. Return a mask (with a 0.5 s safety margin) so beats touching movement are skipped.
+    """
+    x = np.asarray(red_trim, dtype=np.float64).copy()
+    n = len(x)
+    empty = {"corrected": x, "mask": np.zeros(n, dtype=bool), "motion_fraction": 0.0, "motion_events": 0}
+    if n < int(4 * fps):
+        return empty
+
+    pulse_h = _typical_pulse_height(x, fps)
+    if pulse_h <= 1e-9:
+        return empty
+
+    k = max(3, int(round(1.3 * fps)) | 1)
+    h = max(1, int(round(0.4 * fps)))
+    margin = max(1, int(round(0.5 * fps)))
+
+    def _baseline(sig):
+        # Edge padding: scipy's medfilt zero-pads, which would fake jumps at both ends
+        half = k // 2
+        padded = np.pad(sig, half, mode="edge")
+        return medfilt(padded, kernel_size=k)[half : half + len(sig)]
+
+    base = _baseline(x)
+    idx = np.arange(n)
+    jump = np.abs(base[np.minimum(n - 1, idx + h)] - base[np.maximum(0, idx - h)])
+    jump_flag = jump > 0.8 * pulse_h
+    spike_flag = np.abs(x - base) > 2.0 * pulse_h
+
+    # Step correction: level each detected jump back to the pre-jump baseline
+    events = 0
+    i = 0
+    while i < n:
+        if not jump_flag[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and jump_flag[j + 1]:
+            j += 1
+        c = i + int(np.argmax(jump[i : j + 1]))
+        pre = x[max(0, c - h - k) : max(1, c - h)]
+        post = x[min(n - 1, c + h) : min(n, c + h + k)]
+        if len(pre) > 0 and len(post) > 0:
+            x[c:] -= float(np.median(post) - np.median(pre))
+        events += 1
+        i = j + 1
+
+    mask = jump_flag | spike_flag
+    if mask.any():
+        # Dilate by the safety margin on both sides
+        dil = np.convolve(mask.astype(int), np.ones(2 * margin + 1, dtype=int), mode="same") > 0
+        mask = dil
+
+    return {
+        "corrected": x,
+        "mask": mask,
+        "motion_fraction": round(float(np.mean(mask)), 3),
+        "motion_events": int(events),
+    }
+
+
 def _empty_morphology_features() -> dict:
     return {
+        "clean_beat_ratio": 0.0,
         "valid_morphology_beats": 0,
         "morphology_sqi": 0.0,
         "systolic_peak_amp": None,
@@ -69,7 +149,9 @@ def _empty_morphology_features() -> dict:
     }
 
 
-def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) -> dict:
+def extract_ppg_morphology(
+    red_trim: np.ndarray, fps: float, peaks: np.ndarray, motion_mask: np.ndarray | None = None
+) -> dict:
     """Extract PPG pulse morphology (systolic peak, notch/diastolic ratio, pulse width, VPG, APG)."""
     if fps < 15.0 or len(peaks) < 3:
         return _empty_morphology_features()
@@ -91,12 +173,14 @@ def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) 
     search_pad = max(2, int(round(0.12 * fps)))
 
     beats_data = []
+    candidate_beats = 0
     for i in range(len(peaks) - 1):
         p_curr = int(peaks[i])
         p_next = int(peaks[i + 1])
         ibi_sec = (p_next - p_curr) / fps
         if not (0.32 <= ibi_sec <= 1.3):
             continue
+        candidate_beats += 1
 
         # Refine systolic peak in the morphology-preserving signal
         s_lo = max(0, p_curr - search_pad)
@@ -121,6 +205,10 @@ def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) 
         beat_len = f_end - f_start + 1
         beat_dur = (f_end - f_start) / fps
         if beat_len < 8 or not (0.32 <= beat_dur <= 1.3):
+            continue
+
+        # Skip any beat that overlaps detected finger movement
+        if motion_mask is not None and motion_mask[f_start : f_end + 1].any():
             continue
 
         seg = ppg_smooth[f_start : f_end + 1]
@@ -150,6 +238,13 @@ def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) 
 
     if len(beats_data) < 2:
         return _empty_morphology_features()
+
+    # Reject beats whose length is far from the typical beat (partial / distorted cycles)
+    durs = np.array([b["beat_dur"] for b in beats_data], dtype=np.float64)
+    med_dur = float(np.median(durs))
+    dur_ok = [b for b in beats_data if abs(b["beat_dur"] - med_dur) <= 0.25 * med_dur]
+    if len(dur_ok) >= 2:
+        beats_data = dur_ok
 
     # Reject outlier beats by amplitude (MAD)
     amps = np.array([b["amp"] for b in beats_data], dtype=np.float64)
@@ -184,8 +279,15 @@ def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) 
     morphology_sqi = float(np.clip(np.median(corrs), 0.0, 1.0))
 
     # Keep consistent beats for feature aggregation when available
+    # Prefer beats that closely match the template (shape distorted by movement is dropped)
+    strict_beats = [b for b, c in zip(beats_data, corrs) if c >= 0.8]
     quality_beats = [b for b, c in zip(beats_data, corrs) if c >= 0.5]
-    use_beats = quality_beats if len(quality_beats) >= 3 else beats_data
+    if len(strict_beats) >= 4:
+        use_beats = strict_beats
+    elif len(quality_beats) >= 3:
+        use_beats = quality_beats
+    else:
+        use_beats = beats_data
 
     sys_amps = []
     crest_secs = []
@@ -292,6 +394,7 @@ def extract_ppg_morphology(red_trim: np.ndarray, fps: float, peaks: np.ndarray) 
         return round(float(np.median(vals)), digits) if vals else None
 
     return {
+        "clean_beat_ratio": round(float(len(use_beats) / max(1, candidate_beats)), 3),
         "valid_morphology_beats": int(len(use_beats)),
         "morphology_sqi": round(morphology_sqi, 3),
         "systolic_peak_amp": _med_round(sys_amps, 4),
@@ -364,8 +467,14 @@ def analyze_signal(red_values: list[float], fps: float, calibration: dict | None
     final_bpm = (bpm_peaks + bpm_fft) / 2.0 if diff_bpm <= 12.0 else bpm_fft
     confidence = "High" if diff_bpm <= 4.0 else ("Medium" if diff_bpm <= 10.0 else "Low")
 
-    # Step 3: Parallel PPG morphology extraction & experimental BP estimation
-    ppg_features = extract_ppg_morphology(red_trim, fps, peaks)
+    # Step 3: Finger-movement detection + baseline-jump correction (BP path only;
+    # the heart-rate result above is unchanged)
+    motion = detect_and_correct_motion(red_trim, fps)
+
+    # Step 4: Parallel PPG morphology extraction & experimental BP estimation
+    ppg_features = extract_ppg_morphology(motion["corrected"], fps, peaks, motion_mask=motion["mask"])
+    ppg_features["motion_fraction"] = motion["motion_fraction"]
+    ppg_features["motion_events"] = motion["motion_events"]
     blood_pressure = estimate_blood_pressure(
         final_bpm=final_bpm,
         confidence=confidence,
@@ -389,6 +498,8 @@ def analyze_signal(red_values: list[float], fps: float, calibration: dict | None
         "peak_indices": [int(i) for i in peaks],
         "fft_bpm": [round(float(x), 1) for x in freqs_bpm],
         "fft_mag": [round(float(x), 3) for x in mag_band],
+        "motion_detected": bool(motion["motion_events"] > 0 or motion["motion_fraction"] > 0.05),
+        "motion_fraction": motion["motion_fraction"],
         "ppg_features": ppg_features,
         "blood_pressure": blood_pressure,
     }

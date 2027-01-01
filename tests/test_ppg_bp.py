@@ -51,6 +51,17 @@ def generate_synthetic_ppg_red(
     return red.tolist()
 
 
+def add_finger_movement(red: list[float], fps: float, jumps: list[tuple[float, float]], wander: float = 0.0):
+    """Simulate finger shifts: sudden baseline jumps (time_sec, size) + slow up/down wander."""
+    x = np.array(red, dtype=np.float64)
+    t = np.arange(len(x)) / fps
+    for t_jump, size in jumps:
+        ramp = np.clip((t - t_jump) / 0.15, 0.0, 1.0)  # 150 ms shift
+        x += size * ramp
+    x += wander * np.sin(2.0 * np.pi * 0.08 * t)
+    return x.tolist()
+
+
 class TestPPGBPEngine(unittest.TestCase):
     ORIGINAL_KEYS = {
         "final_bpm",
@@ -196,6 +207,48 @@ class TestPPGBPEngine(unittest.TestCase):
         res_low_fps = analyze_signal(low_fps_red, fps=10.0)
         self.assertFalse(res_low_fps["blood_pressure"]["available"])
         self.assertEqual(res_low_fps["blood_pressure"]["status"], LOW_SIGNAL_STATUS)
+
+    def test_clean_signal_has_no_motion(self):
+        res = analyze_signal(generate_synthetic_ppg_red(bpm=72.0, seed=5), fps=30.0)
+        self.assertFalse(res["motion_detected"])
+        self.assertEqual(res["motion_fraction"], 0.0)
+        self.assertEqual(res["ppg_features"]["motion_events"], 0)
+
+    def test_few_finger_shifts_are_corrected(self):
+        fps = 30.0
+        clean = generate_synthetic_ppg_red(bpm=72.0, fps=fps, duration_sec=25.0, seed=7)
+        moved = add_finger_movement(clean, fps, jumps=[(9.0, 12.0), (17.0, -9.0)], wander=3.0)
+
+        res_clean = analyze_signal(clean, fps)
+        res_moved = analyze_signal(moved, fps)
+
+        self.assertTrue(res_moved["motion_detected"])
+        self.assertEqual(res_moved["ppg_features"]["motion_events"], 2)
+        self.assertLess(res_moved["motion_fraction"], 0.35)
+
+        bp_c, bp_m = res_clean["blood_pressure"], res_moved["blood_pressure"]
+        self.assertTrue(bp_m["available"])
+        # Movement should shift the estimate by only a few mmHg after correction
+        self.assertLessEqual(abs(bp_m["sbp"] - bp_c["sbp"]), 4)
+        self.assertLessEqual(abs(bp_m["dbp"] - bp_c["dbp"]), 4)
+
+        f_c, f_m = res_clean["ppg_features"], res_moved["ppg_features"]
+        self.assertAlmostEqual(f_m["crest_time_ratio"], f_c["crest_time_ratio"], delta=0.03)
+        self.assertAlmostEqual(f_m["pulse_width_50_ratio"], f_c["pulse_width_50_ratio"], delta=0.04)
+
+    def test_constant_finger_movement_blocks_bp(self):
+        fps = 30.0
+        clean = generate_synthetic_ppg_red(bpm=72.0, fps=fps, duration_sec=25.0, seed=8)
+        rng = np.random.default_rng(3)
+        jumps = [(t, float(rng.choice([-1, 1]) * rng.uniform(8, 15))) for t in np.arange(3.0, 24.0, 1.4)]
+        moved = add_finger_movement(clean, fps, jumps=jumps, wander=4.0)
+
+        res = analyze_signal(moved, fps)
+        bp = res["blood_pressure"]
+        self.assertTrue(res["motion_detected"])
+        self.assertFalse(bp["available"])
+        self.assertEqual(bp["status"], LOW_SIGNAL_STATUS)
+        self.assertIn("movement", bp["reason"].lower())
 
     def test_invalid_calibration_raises_value_error(self):
         red = generate_synthetic_ppg_red(bpm=72.0, fps=30.0)

@@ -10,6 +10,7 @@ MIN_FPS_FOR_BP = 15.0
 MIN_DETECTED_BEATS = 5
 MIN_VALID_MORPH_BEATS = 4
 MIN_MORPHOLOGY_SQI = 0.65
+MAX_MOTION_FRACTION = 0.35
 
 CUFF_SBP_MIN = 70.0
 CUFF_SBP_MAX = 220.0
@@ -164,6 +165,13 @@ def estimate_blood_pressure(
     sqi = features.get("morphology_sqi") if features else None
 
     # Signal quality & confidence gates
+    if features and float(features.get("motion_fraction") or 0.0) > MAX_MOTION_FRACTION:
+        pct = int(round(100 * float(features["motion_fraction"])))
+        return _unavailable_response(
+            f"Too much finger movement ({pct}% of the recording). Rest your hand on a table "
+            "and keep your fingertip still with light pressure.",
+            morphology_sqi=sqi,
+        )
     if confidence == "Low":
         return _unavailable_response(
             "Heart rate signal confidence is low; hold finger still for a cleaner pulse wave.",
