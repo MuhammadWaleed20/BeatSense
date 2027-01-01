@@ -443,6 +443,176 @@
       line-height: 1.5;
     }
 
+    /* Experimental Blood Pressure Card */
+    .bp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .bp-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .exp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #faeedc;
+      color: var(--amber);
+      border: 1px solid #ecd2ac;
+    }
+
+    .bp-hero {
+      text-align: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 14px 14px;
+      margin-bottom: 14px;
+    }
+
+    .bp-reading {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bp-num {
+      font-size: 2.35rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--red);
+      letter-spacing: -0.03em;
+    }
+
+    .bp-slash {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--skin-mid);
+    }
+
+    .bp-unit {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-left: 2px;
+    }
+
+    .bp-sublabels {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .bp-status-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bp-unavailable {
+      padding: 8px 4px;
+    }
+
+    .bp-unavail-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--amber);
+      margin-bottom: 5px;
+    }
+
+    .bp-unavail-reason {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .cal-form {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .cal-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .cal-field label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .cal-field input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .cal-field input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-soft);
+    }
+
+    .cal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cal-actions .btn {
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      border-radius: 12px;
+    }
+
+    .cal-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .cal-msg {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--green);
+      display: none;
+    }
+
+    .cal-msg.err {
+      color: var(--red-dark);
+    }
+
     .hidden { display: none; }
   </style>
 </head>
@@ -582,6 +752,75 @@
       <canvas id="resultCanvas" class="wave-canvas"></canvas>
     </section>
 
+    <!-- EXPERIMENTAL BLOOD PRESSURE CARD -->
+    <section id="bpCard" class="card result-card">
+      <div class="bp-header">
+        <div class="bp-title">Blood Pressure</div>
+        <span class="exp-badge" id="bpDisclaimer">Experimental — Not for Medical Use</span>
+      </div>
+
+      <div class="bp-hero">
+        <div id="bpAvailableWrap">
+          <div class="bp-reading">
+            <span class="bp-num" id="bpSbp">--</span>
+            <span class="bp-slash">/</span>
+            <span class="bp-num" id="bpDbp">--</span>
+            <span class="bp-unit">mmHg</span>
+          </div>
+          <div class="bp-sublabels">Systolic / Diastolic</div>
+          <div class="bp-status-row">
+            <span class="conf-pill conf-Medium" id="bpStatusBadge">Uncalibrated</span>
+          </div>
+        </div>
+
+        <div id="bpUnavailableWrap" class="bp-unavailable hidden">
+          <div class="bp-unavail-title" id="bpUnavailTitle">Unavailable / Low Signal</div>
+          <div class="bp-unavail-reason" id="bpUnavailReason">
+            Hold your fingertip still with gentle pressure for a cleaner pulse waveform.
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics" id="bpMetricsRow">
+        <div class="metric">
+          <div class="metric-label">Pulse Pressure</div>
+          <div class="metric-val" id="bpPulsePressure">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">MAP</div>
+          <div class="metric-val" id="bpMap">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Wave Quality</div>
+          <div class="metric-val" id="bpSqi">--</div>
+        </div>
+      </div>
+
+      <details class="guide" id="bpCalDetails">
+        <summary>Calibrate with Cuff</summary>
+        <div class="cal-form">
+          <p class="cal-note">
+            Optional single-point calibration: take a standard arm cuff reading and enter it below to personalize future scans on this device.
+          </p>
+          <div class="cal-inputs">
+            <div class="cal-field">
+              <label for="cuffSbpInput">Cuff Systolic (mmHg)</label>
+              <input type="number" id="cuffSbpInput" min="70" max="220" step="1" placeholder="120" />
+            </div>
+            <div class="cal-field">
+              <label for="cuffDbpInput">Cuff Diastolic (mmHg)</label>
+              <input type="number" id="cuffDbpInput" min="40" max="130" step="1" placeholder="80" />
+            </div>
+          </div>
+          <div class="cal-actions">
+            <button type="button" class="btn btn-primary" id="saveCalBtn" onclick="saveCuffCalibration()">Save Calibration</button>
+            <button type="button" class="btn btn-secondary" id="resetCalBtn" onclick="resetCuffCalibration()">Reset</button>
+          </div>
+          <div class="cal-msg" id="calMsg"></div>
+        </div>
+      </details>
+    </section>
+
     <footer>
       Educational PPG demo — not a medical device.
     </footer>
@@ -591,14 +830,164 @@
 
   <script>
     const SCAN_SECONDS = 25;
+    const BP_CAL_STORAGE_KEY = "beatsense_bp_calibration_v1";
     let stream = null;
     let animId = null;
     let isScanning = false;
     let startTime = 0;
+    let lastAnalysisData = null;
 
     let redSamples = [];
     let greenSamples = [];
     let blueSamples = [];
+
+    function loadSavedCalibration() {
+      try {
+        const raw = localStorage.getItem(BP_CAL_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== "object" || parsed === null) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function persistCalibration(calObj) {
+      try {
+        if (!calObj) {
+          localStorage.removeItem(BP_CAL_STORAGE_KEY);
+        } else {
+          localStorage.setItem(BP_CAL_STORAGE_KEY, JSON.stringify(calObj));
+        }
+      } catch (_) {
+        // Ignore storage quota / privacy mode errors
+      }
+    }
+
+    function getRequestCalibrationParams() {
+      const saved = loadSavedCalibration();
+      if (!saved) return {};
+      if (typeof saved.offsetSbp === "number" && typeof saved.offsetDbp === "number") {
+        return {
+          bp_offset_sbp: saved.offsetSbp,
+          bp_offset_dbp: saved.offsetDbp
+        };
+      }
+      if (typeof saved.cuffSbp === "number" && typeof saved.cuffDbp === "number") {
+        return {
+          cuff_sbp: saved.cuffSbp,
+          cuff_dbp: saved.cuffDbp
+        };
+      }
+      return {};
+    }
+
+    function showCalMessage(text, isError = false) {
+      const el = document.getElementById("calMsg");
+      if (!el) return;
+      el.textContent = text || "";
+      el.className = isError ? "cal-msg err" : "cal-msg";
+      el.style.display = text ? "block" : "none";
+    }
+
+    function clampNum(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function saveCuffCalibration() {
+      const sbpVal = Number(document.getElementById("cuffSbpInput").value);
+      const dbpVal = Number(document.getElementById("cuffDbpInput").value);
+
+      if (!Number.isFinite(sbpVal) || !Number.isFinite(dbpVal)) {
+        showCalMessage("Enter both systolic and diastolic cuff values.", true);
+        return;
+      }
+      if (sbpVal < 70 || sbpVal > 220 || dbpVal < 40 || dbpVal > 130) {
+        showCalMessage("Enter realistic mmHg values (SYS 70–220, DIA 40–130).", true);
+        return;
+      }
+      if (sbpVal - dbpVal < 10) {
+        showCalMessage("Systolic must exceed diastolic by at least 10 mmHg.", true);
+        return;
+      }
+
+      const bp = lastAnalysisData && lastAnalysisData.blood_pressure;
+      if (bp && bp.available && typeof bp.raw_sbp === "number" && typeof bp.raw_dbp === "number") {
+        const offsetSbp = Number(clampNum(sbpVal - bp.raw_sbp, -45, 45).toFixed(1));
+        const offsetDbp = Number(clampNum(dbpVal - bp.raw_dbp, -45, 45).toFixed(1));
+
+        persistCalibration({
+          cuffSbp: sbpVal,
+          cuffDbp: dbpVal,
+          offsetSbp,
+          offsetDbp
+        });
+
+        let calSbp = clampNum(bp.raw_sbp + offsetSbp, 70, 220);
+        let calDbp = clampNum(bp.raw_dbp + offsetDbp, 40, 140);
+        if (calSbp - calDbp < 15) calSbp = Math.min(220, calDbp + 15);
+        const sbpInt = Math.round(calSbp);
+        const dbpInt = Math.round(calDbp);
+        const pp = sbpInt - dbpInt;
+        const mapVal = Math.round(dbpInt + pp / 3);
+
+        lastAnalysisData.blood_pressure = {
+          ...bp,
+          status: "Calibrated Estimate",
+          sbp: sbpInt,
+          dbp: dbpInt,
+          pulse_pressure: pp,
+          mean_arterial_pressure: mapVal,
+          calibrated: true,
+          calibration_offset: { sbp: offsetSbp, dbp: offsetDbp }
+        };
+        renderBloodPressure(lastAnalysisData.blood_pressure);
+        const sSign = offsetSbp >= 0 ? "+" : "";
+        const dSign = offsetDbp >= 0 ? "+" : "";
+        showCalMessage(`Saved cuff calibration (${sbpVal}/${dbpVal} mmHg · offset ${sSign}${offsetSbp} / ${dSign}${offsetDbp}).`);
+      } else {
+        persistCalibration({ cuffSbp: sbpVal, cuffDbp: dbpVal });
+        showCalMessage(`Saved cuff reference (${sbpVal}/${dbpVal} mmHg). It will calibrate on your next clean scan.`);
+      }
+    }
+
+    function resetCuffCalibration() {
+      persistCalibration(null);
+      document.getElementById("cuffSbpInput").value = "";
+      document.getElementById("cuffDbpInput").value = "";
+
+      const bp = lastAnalysisData && lastAnalysisData.blood_pressure;
+      if (bp && bp.available && typeof bp.raw_sbp === "number" && typeof bp.raw_dbp === "number") {
+        const sbpInt = Math.round(bp.raw_sbp);
+        const dbpInt = Math.round(bp.raw_dbp);
+        const pp = sbpInt - dbpInt;
+        const mapVal = Math.round(dbpInt + pp / 3);
+        lastAnalysisData.blood_pressure = {
+          ...bp,
+          status: "Estimated",
+          sbp: sbpInt,
+          dbp: dbpInt,
+          pulse_pressure: pp,
+          mean_arterial_pressure: mapVal,
+          calibrated: false,
+          calibration_offset: null
+        };
+        renderBloodPressure(lastAnalysisData.blood_pressure);
+      }
+      showCalMessage("Calibration cleared. Showing uncalibrated estimate.");
+    }
+
+    function hydrateCalibrationInputs() {
+      const saved = loadSavedCalibration();
+      if (!saved) return;
+      if (typeof saved.cuffSbp === "number") {
+        document.getElementById("cuffSbpInput").value = saved.cuffSbp;
+      }
+      if (typeof saved.cuffDbp === "number") {
+        document.getElementById("cuffDbpInput").value = saved.cuffDbp;
+      }
+    }
 
     function switchTab(mode) {
       document.getElementById("tabLive").classList.toggle("active", mode === "live");
@@ -625,6 +1014,7 @@
     async function startLiveScan() {
       showError("liveError", "");
       document.getElementById("resultCard").classList.remove("show");
+      document.getElementById("bpCard").classList.remove("show");
 
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -756,10 +1146,11 @@
       document.getElementById("liveStatus").textContent = "Analyzing pulse...";
 
       try {
+        const calParams = getRequestCalibrationParams();
         const res = await fetch("/api/analyze-signal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ red: redSamples, fps: actualFps })
+          body: JSON.stringify({ red: redSamples, fps: actualFps, ...calParams })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Analysis error");
@@ -838,6 +1229,12 @@
 
       const formData = new FormData();
       formData.append("file", input.files[0]);
+      const calParams = getRequestCalibrationParams();
+      for (const [key, value] of Object.entries(calParams)) {
+        if (value !== null && value !== undefined) {
+          formData.append(key, String(value));
+        }
+      }
 
       try {
         const res = await fetch("/api/analyze-video", { method: "POST", body: formData });
@@ -853,7 +1250,75 @@
       }
     }
 
+    function renderBloodPressure(bp) {
+      const bpCard = document.getElementById("bpCard");
+      if (!bp) {
+        bpCard.classList.remove("show");
+        return;
+      }
+
+      if (bp.disclaimer) {
+        document.getElementById("bpDisclaimer").textContent = bp.disclaimer;
+      }
+
+      const availWrap = document.getElementById("bpAvailableWrap");
+      const unavailWrap = document.getElementById("bpUnavailableWrap");
+      const metricsRow = document.getElementById("bpMetricsRow");
+
+      // If backend just calibrated from pending cuff values, persist the returned offsets
+      const saved = loadSavedCalibration();
+      if (
+        bp.available &&
+        bp.calibrated &&
+        bp.calibration_offset &&
+        saved &&
+        typeof saved.offsetSbp !== "number"
+      ) {
+        persistCalibration({
+          ...saved,
+          offsetSbp: bp.calibration_offset.sbp,
+          offsetDbp: bp.calibration_offset.dbp
+        });
+      }
+
+      if (bp.available) {
+        availWrap.classList.remove("hidden");
+        unavailWrap.classList.add("hidden");
+        metricsRow.classList.remove("hidden");
+
+        document.getElementById("bpSbp").textContent = bp.sbp;
+        document.getElementById("bpDbp").textContent = bp.dbp;
+        document.getElementById("bpPulsePressure").textContent = `${bp.pulse_pressure} mmHg`;
+        document.getElementById("bpMap").textContent = `${bp.mean_arterial_pressure} mmHg`;
+        document.getElementById("bpSqi").textContent =
+          typeof bp.morphology_sqi === "number" ? `${Math.round(bp.morphology_sqi * 100)}%` : "--";
+
+        const badge = document.getElementById("bpStatusBadge");
+        if (bp.calibrated && bp.calibration_offset) {
+          const sSign = bp.calibration_offset.sbp >= 0 ? "+" : "";
+          const dSign = bp.calibration_offset.dbp >= 0 ? "+" : "";
+          badge.textContent = `Cuff Calibrated (${sSign}${bp.calibration_offset.sbp} / ${dSign}${bp.calibration_offset.dbp})`;
+          badge.className = "conf-pill conf-High";
+        } else {
+          badge.textContent = "Uncalibrated Estimate";
+          badge.className = "conf-pill conf-Medium";
+        }
+      } else {
+        availWrap.classList.add("hidden");
+        unavailWrap.classList.remove("hidden");
+        metricsRow.classList.add("hidden");
+
+        document.getElementById("bpUnavailTitle").textContent = bp.status || "Unavailable / Low Signal";
+        document.getElementById("bpUnavailReason").textContent =
+          bp.reason || "Hold your fingertip still with gentle pressure for a cleaner pulse waveform.";
+      }
+
+      hydrateCalibrationInputs();
+      bpCard.classList.add("show");
+    }
+
     function renderResults(data) {
+      lastAnalysisData = data;
       document.getElementById("finalBpm").textContent = data.final_bpm.toFixed(1);
       document.getElementById("peakBpm").textContent = `${data.bpm_peaks.toFixed(1)}`;
       document.getElementById("fftBpm").textContent = `${data.bpm_fft.toFixed(1)}`;
@@ -866,6 +1331,7 @@
 
       const card = document.getElementById("resultCard");
       card.classList.add("show");
+      renderBloodPressure(data.blood_pressure);
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       drawResultWave(data.ppg_clean, data.peak_indices);
