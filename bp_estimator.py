@@ -1,7 +1,11 @@
+from functools import lru_cache
 import math
+import os
 from typing import Any
 
 import numpy as np
+
+BP_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bp_model.joblib")
 
 EXPERIMENTAL_DISCLAIMER = "Experimental — Not for Medical Use"
 LOW_SIGNAL_STATUS = "Unavailable / Low Signal"
@@ -87,9 +91,54 @@ def _z_score(value: float | None, mean: float, std: float, clip: float = 2.5) ->
     return float(np.clip((float(value) - mean) / std, -clip, clip))
 
 
-def estimate_raw_bp(final_bpm: float, features: dict) -> tuple[float, float]:
+@lru_cache(maxsize=1)
+def _load_ml_bundle(model_path: str) -> dict | None:
+    """Load the trained LightGBM BP bundle once; return None if missing or unavailable."""
+    if not model_path or not os.path.exists(model_path):
+        return None
+    try:
+        import joblib
+
+        bundle = joblib.load(model_path)
+        if not isinstance(bundle, dict) or "sbp_model" not in bundle or "dbp_model" not in bundle:
+            return None
+        return bundle
+    except Exception:
+        return None
+
+
+def predict_raw_bp_ml(final_bpm: float, features: dict, model_path: str | None = None) -> tuple[float, float] | None:
+    """Predict uncalibrated (SBP, DBP) using bp_model.joblib, or return None on fallback."""
+    bundle = _load_ml_bundle(BP_MODEL_PATH if model_path is None else model_path)
+    if bundle is None:
+        return None
+
+    feat_map = {"final_bpm": final_bpm, **features}
+    row = []
+    for name in bundle["features"]:
+        val = feat_map.get(name)
+        row.append(float(val) if _is_finite_number(val) else np.nan)
+
+    X = np.array([row], dtype=np.float64)
+    raw_sbp = float(bundle["sbp_model"].predict(X)[0])
+    raw_dbp = float(bundle["dbp_model"].predict(X)[0])
+
+    label_range = bundle.get("label_range") or {}
+    lo_s, hi_s = label_range.get("sbp", (85.0, 185.0))
+    lo_d, hi_d = label_range.get("dbp", (50.0, 115.0))
+    raw_sbp = float(np.clip(raw_sbp, max(75.0, float(lo_s)), min(200.0, float(hi_s))))
+    raw_dbp = float(np.clip(raw_dbp, max(45.0, float(lo_d)), min(130.0, float(hi_d))))
+    if raw_sbp - raw_dbp < 20.0:
+        raw_sbp = min(200.0, raw_dbp + 20.0)
+        if raw_sbp - raw_dbp < 20.0:
+            raw_dbp = raw_sbp - 20.0
+
+    return raw_sbp, raw_dbp
+
+
+def estimate_raw_bp_heuristic(final_bpm: float, features: dict) -> tuple[float, float]:
     """
-    Estimate uncalibrated SBP and DBP (mmHg) from PPG morphological features and HR.
+    Heuristic fallback: estimate uncalibrated SBP and DBP (mmHg) from PPG morphology and HR.
 
     Grounded in pulse-wave-analysis correlates of arterial stiffness & vascular resistance:
     - Shorter crest time & steeper systolic upstroke (VPG) -> higher SBP
@@ -131,6 +180,14 @@ def estimate_raw_bp(final_bpm: float, features: dict) -> tuple[float, float]:
             raw_dbp = raw_sbp - 20.0
 
     return raw_sbp, raw_dbp
+
+
+def estimate_raw_bp(final_bpm: float, features: dict) -> tuple[float, float]:
+    """Use trained LightGBM model if available; otherwise fall back to heuristic formula."""
+    ml_pred = predict_raw_bp_ml(final_bpm, features)
+    if ml_pred is not None:
+        return ml_pred
+    return estimate_raw_bp_heuristic(final_bpm, features)
 
 
 def _unavailable_response(reason: str, morphology_sqi: float | None = None) -> dict:
@@ -205,7 +262,13 @@ def estimate_blood_pressure(
             morphology_sqi=sqi,
         )
 
-    raw_sbp, raw_dbp = estimate_raw_bp(final_bpm, features)
+    ml_pred = predict_raw_bp_ml(final_bpm, features)
+    if ml_pred is not None:
+        raw_sbp, raw_dbp = ml_pred
+        model_source = "ml_lightgbm"
+    else:
+        raw_sbp, raw_dbp = estimate_raw_bp_heuristic(final_bpm, features)
+        model_source = "heuristic_fallback"
 
     calibrated = False
     offset_dict = None
@@ -252,6 +315,7 @@ def estimate_blood_pressure(
         "calibrated": calibrated,
         "calibration_offset": offset_dict,
         "morphology_sqi": round(float(sqi), 3),
+        "model_source": model_source,
         "reason": None,
         "experimental": True,
         "disclaimer": EXPERIMENTAL_DISCLAIMER,

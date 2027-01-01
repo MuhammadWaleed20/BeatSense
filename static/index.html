@@ -236,6 +236,7 @@
     }
 
     .pill.ok { background: rgba(30, 143, 106, 0.9); color: #ffffff; }
+    .pill.warn { background: rgba(184, 115, 20, 0.92); color: #ffffff; }
     .pill.timer { font-variant-numeric: tabular-nums; }
 
     .progress-track {
@@ -613,6 +614,19 @@
       color: var(--red-dark);
     }
 
+    .motion-note {
+      background: #faeedc;
+      border: 1px solid #ecd2ac;
+      color: var(--amber);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
     .hidden { display: none; }
   </style>
 </head>
@@ -781,6 +795,8 @@
         </div>
       </div>
 
+      <div class="motion-note hidden" id="bpMotionNote"></div>
+
       <div class="metrics" id="bpMetricsRow">
         <div class="metric">
           <div class="metric-label">Pulse Pressure</div>
@@ -840,6 +856,20 @@
     let redSamples = [];
     let greenSamples = [];
     let blueSamples = [];
+    let lastMotionAt = 0;
+
+    // Live finger-movement check: the red level jumps by several units when the
+    // finger shifts, while a normal pulse only changes it by ~0.5-2 units.
+    function isFingerMoving() {
+      const n = redSamples.length;
+      if (n < 24) return false;
+      const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+      const recent = mean(redSamples.slice(n - 8));
+      const before = mean(redSamples.slice(n - 24, n - 16));
+      const now = performance.now();
+      if (Math.abs(recent - before) > 3.0) lastMotionAt = now;
+      return now - lastMotionAt < 1200; // keep warning visible ~1.2 s
+    }
 
     function loadSavedCalibration() {
       try {
@@ -1092,9 +1122,15 @@
         document.getElementById("bVal").textContent = b.toFixed(0);
 
         const badge = document.getElementById("fingerBadge");
+        const moving = isFingerMoving();
         if (r > 110 && r > g * 1.4) {
-          badge.textContent = "Finger detected";
-          badge.className = "pill ok";
+          if (moving) {
+            badge.textContent = "Hold still";
+            badge.className = "pill warn";
+          } else {
+            badge.textContent = "Finger detected";
+            badge.className = "pill ok";
+          }
         } else {
           badge.textContent = "Cover lens + flash";
           badge.className = "pill";
@@ -1332,6 +1368,18 @@
       const card = document.getElementById("resultCard");
       card.classList.add("show");
       renderBloodPressure(data.blood_pressure);
+
+      const motionNote = document.getElementById("bpMotionNote");
+      if (data.motion_detected) {
+        const pct = Math.round((data.motion_fraction || 0) * 100);
+        motionNote.textContent = data.blood_pressure && data.blood_pressure.available
+          ? `Finger movement detected (${pct}% of recording) — moving parts were skipped. Hold still for a more reliable reading.`
+          : `Finger movement detected (${pct}% of recording). Rest your hand on a table and try again.`;
+        motionNote.classList.remove("hidden");
+      } else {
+        motionNote.classList.add("hidden");
+      }
+
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       drawResultWave(data.ppg_clean, data.peak_indices);
